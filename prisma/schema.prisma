@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// --- ENUMS ---
+enum Role {
+  ADMIN
+  HR
+  EMPLOYEE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  ON_LEAVE
+}
+
+enum LeaveType {
+  PAID
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// --- MODELS ---
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role         @default(EMPLOYEE)
+  
+  // Profile fields
+  phone        String?
+  address      String?
+  pictureUrl   String?
+  jobTitle     String?
+  
+  // Relations
+  attendances  Attendance[]
+  leaves       Leave[]
+  payroll      Payroll?
+  
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Attendance {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  date      DateTime         @db.Date
+  checkIn   DateTime?
+  checkOut  DateTime?
+  status    AttendanceStatus
+  
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  // Ensures an employee only has one attendance record per day
+  @@unique([userId, date])
+}
+
+model Leave {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  startDate DateTime    @db.Date
+  endDate   DateTime    @db.Date
+  type      LeaveType
+  status    LeaveStatus @default(PENDING)
+  reason    String?
+  
+
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model Payroll {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  baseSalary   Float
+  allowances   Float    @default(0)
+  deductions   Float    @default(0)
+  netSalary    Float
+  
+  updatedAt    DateTime @updatedAt
+}
